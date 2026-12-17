@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Подключить Telegram{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <a href="/dashboard/accounts">← Accounts</a>
+    <h1>Подключить Telegram</h1>
+    <p>Вход в аккаунт по QR-коду или номеру телефона.</p>
+</header>
+{% if error %}<p class="notice warning" role="alert">{{ error }}</p>{% endif %}
+<section class="sheet">
+{% if state in ("connecting", "qr") %}
+    <div id="enrollment-state" data-state="{{ state }}" role="status">
+    {% if state == "qr" %}
+        <h2>Отсканируйте QR-код</h2>
+        <p>Telegram → Настройки → Устройства → Подключить устройство</p>
+        <img class="qr" src="/dashboard/accounts/enroll/qr" width="248" height="248" alt="Одноразовый QR-код входа в Telegram">
+    {% else %}<p>Ожидаем Telegram…</p>{% endif %}
+    </div>
+    <script src="/dashboard/assets/enroll.js" defer></script>
+{% elif state in ("code", "password") %}
+    <form method="post" class="fields">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label>{{ "Код из Telegram" if state == "code" else "Пароль двухэтапной аутентификации" }}
+            <input type="password" name="answer" required maxlength="256" autocomplete="off">
+        </label>
+        <button class="primary" name="operation" value="{{ state }}">Продолжить</button>
+    </form>
+{% else %}
+    {% if state == "ready" %}
+        <p role="status">Аккаунт подключён. <a href="/dashboard/accounts">К аккаунтам</a></p>
+    {% elif state %}
+        <p class="warning" role="alert">{{ "Срок входа истёк." if state == "expired" else ("Вход отменён." if state == "cancelled" else "Telegram не завершил вход.") }}</p>
+    {% endif %}
+    <form method="post" class="fields">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="operation" value="start">
+        <label>Метка аккаунта <input name="label" required maxlength="64"></label>
+        <label>Способ входа <select name="method"><option value="qr">QR-код</option><option value="phone">Номер телефона</option></select></label>
+        <label>Телефон для входа по номеру <input type="tel" name="phone" maxlength="16" placeholder="+код страны и номер" autocomplete="off"></label>
+        <button class="primary">Начать вход</button>
+    </form>
+{% endif %}
+{% if state in ("connecting", "qr", "code", "password") %}
+    <form method="post" class="fields cancel-enroll">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button name="operation" value="cancel">Отменить вход</button>
+    </form>
+{% endif %}
+</section>
+{% endblock %}

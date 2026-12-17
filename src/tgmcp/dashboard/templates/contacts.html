@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Contacts{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <p class="section-index" aria-hidden="true">§ {{ section }}</p>
+    <h1>Contacts</h1>
+    <p>Локальный реестр согласованных контактов. Записи добавляет только владелец.</p>
+</header>
+{% if error %}<p class="notice warning" role="alert">{{ error }}</p>{% endif %}
+<section class="sheet">
+    <h2>Добавить контакт</h2>
+    <p>Укажите точный ID уже известного личного диалога. Не добавляйте получателя без согласия на рабочую коммуникацию. Запись в реестре не выдаёт агенту право на чтение или отправку.</p>
+    <form method="post" class="fields">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="operation" value="add">
+        <label>Аккаунт <select name="account" required>
+            {% for account in accounts %}<option value="{{ account.id }}">{{ account.label }}</option>{% endfor %}
+        </select></label>
+        <label>ID личного чата <input name="chat" required maxlength="19" inputmode="numeric" pattern="[1-9][0-9]{0,18}" autocomplete="off"></label>
+        <label>Метка контакта <input name="label" required maxlength="64" autocomplete="off"></label>
+        <label class="checkbox"><input type="checkbox" name="confirmed" value="1" required> Согласие контакта подтверждено</label>
+        <button type="submit" class="primary" {% if not accounts %}disabled{% endif %}>Добавить контакт</button>
+    </form>
+</section>
+<section class="sheet">
+    <h2>Реестр · {{ contacts|length }}</h2>
+    <p>Пауза или отзыв согласия блокируют дальнейшие отправки MCP и бот-пульта по этому аккаунту и чату. Ожидающие подтверждения отменяются. Возобновление требует нового подтверждения согласия.</p>
+    <p>Время — UTC. История основана на локальном журнале попыток MCP, не на прочтении сообщения получателем. Не повторяйте отправку с неподтверждённым результатом.</p>
+    <p><a href="/dashboard/contacts/export">Скачать локальный CSV</a> · при импорте укажите формат ID как текст. Автоматической записи во внешние системы нет.</p>
+    <div class="table-box" tabindex="0" role="region" aria-label="Таблица согласованных контактов">
+        <table>
+            <thead><tr><th scope="col">Контакт</th><th scope="col">Согласие и статус</th><th scope="col">История</th><th scope="col">Действия</th></tr></thead>
+            <tbody>
+            {% for row in contacts %}
+            <tr>
+                <th scope="row">{{ row.label }}<span class="detail">{{ row.account }} · ID {{ row.chat_id }}</span></th>
+                <td>
+                    <strong class="decision {{ 'positive' if row.status == 'active' else 'waiting' }}">{{ {"active":"Активен","paused":"Пауза","withdrawn":"Согласие отозвано"}[row.status] }}</strong>
+                    <span class="detail">Подтверждено: {{ row.consent_confirmed_at }}</span>
+                </td>
+                <td>
+                    <span>Подтверждённых отправок: {{ row.confirmed_count }}</span>
+                    <span class="detail">Последняя успешная: {{ row.last_confirmed_at or "—" }}</span>
+                    <span class="detail">Последняя попытка: {{ row.last_attempt_at or "—" }}</span>
+                    {% if row.last_outcome == "unconfirmed" %}<span class="warning detail">Не подтверждена — не повторять</span>
+                    {% elif row.last_outcome == "denied_or_failed" %}<span class="detail">Отказ или ошибка</span>{% endif %}
+                </td>
+                <td>
+                    {% if row.status != "withdrawn" %}
+                    <form method="post" class="compact" aria-label="Приостановка контакта {{ row.label }}">
+                        <input type="hidden" name="csrf" value="{{ csrf }}">
+                        <input type="hidden" name="operation" value="status">
+                        <input type="hidden" name="account" value="{{ row.account_id }}">
+                        <input type="hidden" name="chat" value="{{ row.chat_id }}">
+                        {% if row.status == "active" %}<button type="submit" name="status" value="paused">Пауза</button>{% endif %}
+                        <button type="submit" name="status" value="withdrawn">Отозвано</button>
+                    </form>
+                    {% endif %}
+                    {% if row.status != "active" %}
+                    <form method="post" class="fields" aria-label="Возобновление контакта {{ row.label }}">
+                        <input type="hidden" name="csrf" value="{{ csrf }}">
+                        <input type="hidden" name="operation" value="status">
+                        <input type="hidden" name="account" value="{{ row.account_id }}">
+                        <input type="hidden" name="chat" value="{{ row.chat_id }}">
+                        <label class="checkbox"><input type="checkbox" name="confirmed" value="1" required> Новое согласие подтверждено</label>
+                        <button type="submit" name="status" value="active">Возобновить</button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}<tr><td colspan="4">Пока нет записей.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

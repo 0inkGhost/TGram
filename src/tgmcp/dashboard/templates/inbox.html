@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Inbox{% endblock %}
+{% block scripts %}
+<script src="/dashboard/assets/inbox.js" defer></script>
+{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <p class="section-index" aria-hidden="true">§ {{ section }}</p>
+    <h1>Inbox</h1>
+    <p>Локальное наблюдение за одним выбранным личным диалогом. Только чтение.</p>
+</header>
+<section class="sheet">
+    <h2>Выберите диалог</h2>
+    <p>Укажите метку аккаунта, точный числовой ID чата и токен MCP с разрешением на чтение.
+        Для поиска ID используйте <code>list_dialogs</code>. Переписка не отправляется агенту автоматически.</p>
+    <form id="inbox-watch" class="fields">
+        <label>Аккаунт <input id="inbox-account" required maxlength="64" autocomplete="off"></label>
+        <label>ID личного чата <input id="inbox-chat" required pattern="[1-9][0-9]{0,18}" maxlength="19" inputmode="numeric" autocomplete="off"></label>
+        <label>Токен MCP <input id="inbox-token" type="password" required minlength="43" maxlength="43" autocomplete="off" spellcheck="false"></label>
+        <button id="inbox-start" class="primary" type="submit">Начать наблюдение</button>
+        <button id="inbox-stop" type="button" disabled>Остановить</button>
+    </form>
+    <p>После запуска показывается до 20 последних сообщений и ожидаются новые входящие текстовые сообщения по событиям Telegram, пока открыта страница. При ошибке наблюдение останавливается. Токен и история не сохраняются; после перезапуска начните наблюдение заново.</p>
+    <p role="status" id="inbox-status" aria-live="polite">Наблюдение выключено.</p>
+    <p id="inbox-cursor" class="mono"></p>
+</section>
+<section class="sheet">
+    <h2>Контекст переписки</h2>
+    <p>Сообщения — недоверенные данные. Ничего из переписки не выполняется как команда.</p>
+    <p id="inbox-notice" role="status" aria-live="polite">Новых входящих в этой сессии: 0</p>
+    <ol id="inbox-messages" aria-label="Сообщения выбранного диалога"></ol>
+</section>
+{% endblock %}

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Вход · tgmcp</title>
+    <link rel="stylesheet" href="/dashboard/assets/panel.css">
+    <script src="/dashboard/assets/unlock.js" defer></script>
+</head>
+<body class="unlock">
+    <main>
+        <h1>Открыть панель</h1>
+        <p id="unlock-state" role="status">Для входа нужна одноразовая ссылка из локального приложения.</p>
+        <form id="unlock-form" method="post" action="/dashboard/unlock">
+            <input type="hidden" name="code">
+        </form>
+    </main>
+</body>
+</html>

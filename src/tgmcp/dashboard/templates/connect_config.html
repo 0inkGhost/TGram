@@ -1,0 +1,72 @@
+<section class="sheet" id="connection-config">
+    <h2>1. Выберите своего агента</h2>
+    <nav class="client-tabs" aria-label="Форматы конфигурации">
+        {% for key, name in profiles.items() %}
+        <a href="/dashboard/connect?client={{ key }}" hx-get="/dashboard/connect?client={{ key }}"
+           hx-target="#connection-config" hx-swap="outerHTML focus-scroll:false"
+           id="connect-{{ key }}" {% if selection == key %}aria-current="true"{% endif %}>{{ name }}</a>
+        {% endfor %}
+    </nav>
+    <h2>2. Создайте отдельный токен</h2>
+    {% if error %}<p class="notice warning" role="alert">{{ error }}</p>{% endif %}
+    {% if token %}
+    <p role="status">Токен создан. Он показан один раз: скопируйте его до перехода на другую страницу или вкладку.</p>
+    <p><code id="issued-token">{{ token }}</code></p>
+    <button type="button" data-copy="issued-token">Скопировать токен</button>
+    <output aria-live="polite"></output>
+    <button type="button" data-test-issued>Проверить выданный токен</button>
+    <output aria-live="polite"></output>
+    {% else %}
+    <form action="/dashboard/connect" method="post" class="fields">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="client" value="{{ selection }}">
+        <label>Имя клиента <input name="name" required maxlength="64" value="{{ client_name }}" autocomplete="off"></label>
+        <button type="submit" class="primary">Создать токен</button>
+    </form>
+    {% endif %}
+    <p>Новый токен разрешает только чтение. Уже созданными токенами можно управлять в <a href="/dashboard/tokens">Access tokens</a>.</p>
+    <h2>3. Подключите {{ profiles[selection] }}</h2>
+    {% if selection == "codex" %}
+    <pre id="client-config">[mcp_servers.tgmcp]
+url = "{{ endpoint }}"
+bearer_token_env_var = "TGMCP_TOKEN"</pre>
+    <p>Добавьте этот блок в личный config.toml Codex. Задайте TGMCP_TOKEN в окружении процесса Codex и перезапустите клиент. В CLI проверьте сервер командой <code>codex mcp list</code>.</p>
+    {% elif selection == "claude" %}
+    <pre id="client-config">{
+  "mcpServers": {
+    "tgmcp": {
+      "type": "http",
+      "url": "{{ endpoint }}",
+      "headers": {"Authorization": "Bearer ${TGMCP_TOKEN}"}
+    }
+  }
+}</pre>
+    <p>Добавьте запись в .mcp.json, задайте TGMCP_TOKEN в окружении Claude Code и проверьте <code>/mcp</code> после подключения.</p>
+    {% elif selection == "cursor" %}
+    <pre id="client-config">{
+  "mcpServers": {
+    "tgmcp": {
+      "url": "{{ endpoint }}",
+      "headers": {"Authorization": "Bearer ${env:TGMCP_TOKEN}"}
+    }
+  }
+}</pre>
+    <p>Добавьте запись в личный mcp.json Cursor. Задайте TGMCP_TOKEN в окружении, из которого запускается Cursor, и проверьте подключение в настройках MCP.</p>
+    {% else %}
+    <pre id="client-config">{{ endpoint }}
+Authorization: Bearer &lt;токен клиента&gt;</pre>
+    {% if selection == "t3" %}
+    <p>В настройках MCP T3 Code добавьте сервер tgmcp с транспортом Streamable HTTP, указанным URL и заголовком Authorization. Введите токен в настройках подключения, а не в чат агента.</p>
+    {% else %}
+    <p>Выберите транспорт Streamable HTTP и укажите URL и заголовок Authorization в личных настройках клиента.</p>
+    {% endif %}
+    {% endif %}
+    <button type="button" data-copy="client-config">Скопировать конфиг</button>
+    <output aria-live="polite"></output>
+    <h2>Локальное подключение через stdio</h2>
+    <p>Если клиент предпочитает stdio, добавьте этот шаблон в его настройки. Запустите MCP отдельно; мост не создаёт вторую Telegram-сессию. Передайте TGMCP_TOKEN через окружение клиента. Токен не входит в шаблон.</p>
+    <pre id="stdio-config">{{ stdio_config }}</pre>
+    <button type="button" data-copy="stdio-config">Скопировать stdio-конфиг</button>
+    <output aria-live="polite"></output>
+    <p>Конфиг не содержит токен. Не публикуйте токен, не добавляйте его в Git и не передавайте в чат. Если в клиенте уже есть другие MCP-серверы, добавьте запись, не заменяя существующие.</p>
+</section>

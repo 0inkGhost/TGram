@@ -1,0 +1,17 @@
+{% for row in rows %}
+<tr>
+    <td>{{ row.ts }}</td><td>{{ row.client or "—" }}</td><td>{{ row.account or "—" }}</td>
+    <td><code>{{ row.tool }}</code>{% if row.chat_id %}<small class="detail">{{ row.chat_id }}</small>{% endif %}</td>
+    <td><code class="decision {{ 'positive' if row.decision in ('allow', 'ask_approved') else ('negative' if row.decision in ('deny', 'ask_denied') else 'waiting') }}">{{ row.decision }}</code>{% if row.reason %}<small class="detail">{{ row.reason }}</small>{% endif %}</td>
+    <td>
+    {% if row.client_id and not row.blocked %}
+        <form method="post" action="/dashboard/activity">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <button name="client" value="{{ row.client_id }}">Заблокировать</button>
+        </form>
+    {% elif row.blocked %}Заблокирован{% else %}—{% endif %}
+    </td>
+</tr>
+{% else %}
+<tr><td colspan="6">Подходящих записей пока нет.</td></tr>
+{% endfor %}

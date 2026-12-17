@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Rules{% endblock %}
+{% macro scope(clients, accounts) %}
+    <label>Клиент <select name="client" required>
+        {% for client in clients %}<option value="{{ client.id }}">{{ client.name }}</option>{% endfor %}
+    </select></label>
+    <label>Аккаунт <select name="account" required>
+        {% for account in accounts %}<option value="{{ account.id }}">{{ account.label }}</option>{% endfor %}
+    </select></label>
+{% endmacro %}
+{% block content %}
+<header class="page-heading">
+    <p class="section-index" aria-hidden="true">§ {{ section }}</p>
+    <h1>{{ title }}</h1>
+    <p>Права по клиенту, аккаунту и действию.</p>
+</header>
+{% if error %}<p class="notice warning" role="alert">{{ error }}</p>{% endif %}
+{% if clients and accounts %}
+<section class="sheet">
+    <h2>Изменить правило</h2>
+    <form method="post" class="fields">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        {{ scope(clients, accounts) }}
+        <label>Действие <select name="action">{% for action in actions %}<option>{{ action }}</option>{% endfor %}</select></label>
+        <label>Решение <select name="mode">{% for mode in modes %}<option>{{ mode }}</option>{% endfor %}</select></label>
+        <label>Лимит в час <input name="rate" type="number" min="1" placeholder="Без лимита"></label>
+        <button class="primary">Сохранить</button>
+    </form>
+</section>
+{% endif %}
+<div class="table-box">
+    <table>
+        <thead><tr><th>Клиент</th><th>Аккаунт</th><th>Действие</th><th>Решение</th><th>Лимит в час</th></tr></thead>
+        <tbody>
+        {% for rule in rules %}<tr><td>{{ rule.client }}</td><td>{{ rule.account }}</td><td><code>{{ rule.action }}</code></td><td><code>{{ rule.mode }}</code></td><td>{{ rule.rate_per_hour or "—" }}</td></tr>
+        {% else %}<tr><td colspan="5">Добавьте клиента и аккаунт для настройки прав.</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div>
+{% if clients and accounts %}
+<section class="sheet">
+    <h2>Разрешённые чаты для записи</h2>
+    <form method="post" class="fields">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="operation" value="allow-chat">
+        {{ scope(clients, accounts) }}
+        <label>ID чата <input name="chat" required pattern="-?[0-9]+" maxlength="20"></label>
+        <button>Добавить чат</button>
+    </form>
+    {% if chats %}<ul>{% for chat in chats %}<li>{{ chat.client }} · {{ chat.account }} · <code>{{ chat.chat_id }}</code></li>{% endfor %}</ul>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

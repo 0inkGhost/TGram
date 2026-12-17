@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Accounts{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <p class="section-index" aria-hidden="true">§ 01</p>
+    <h1>Accounts</h1>
+    <p>Telegram-аккаунты, которыми может управлять tgmcp.</p>
+</header>
+{% if error %}<p class="notice warning" role="alert">{{ error }}</p>{% endif %}
+<ol class="onboarding">
+    <li><b>Реквизиты Telegram API</b><code>tgmcp configure</code></li>
+    <li><b>Вход в аккаунт</b>
+        {% if can_enroll %}<a href="/dashboard/accounts/enroll">Подключить Telegram</a>
+        {% else %}<code>tgmcp login --label main --method qr</code>{% endif %}
+    </li>
+    <li><b>Подключение клиента</b><a href="/dashboard/connect">Настроить MCP</a></li>
+</ol>
+<p>Статус транспорта отражает последнее локально известное состояние, без автоматического запроса к Telegram. Обновите страницу после работы с аккаунтом.</p>
+<div class="slots">
+    {% for slot in range(1, 4) %}
+    {% set account = accounts|selectattr("slot", "equalto", slot)|first %}
+    <article class="line {{ '' if account else 'empty' }}">
+        <header>
+            <p class="mono">LINE 0{{ slot }}</p>
+            {% if account %}
+            <p class="mono {{ 'status' if account.status in ('ready', 'online') else '' }}">{{ "Авторизован" if account.status in ('ready', 'online') else "Приостановлен" }}</p>
+            {% else %}
+            <p class="mono">Свободно</p>
+            {% endif %}
+        </header>
+        {% if account %}
+        <div class="identity">
+            <div class="avatar" aria-hidden="true">{{ account.label[:1]|upper }}</div>
+            <div>
+                <h2>{{ account.label }}</h2>
+                {% if account.username %}<p>@{{ account.username }}</p>{% endif %}
+                {% if account.phone_masked %}<p>{{ account.phone_masked }}</p>{% endif %}
+            </div>
+        </div>
+        {% if account.is_default %}<p class="mono default">По умолчанию</p>{% endif %}
+        <p class="access">{{ "Только чтение" if account.read_only else "Права по правилам" }}</p>
+        {% set state = account.connection_state|default("unknown") %}
+        <p data-connection-state="{{ state }}">Telegram: {{ {"not_checked": "ещё не проверен", "connecting": "подключается", "connected": "транспорт подключён", "disconnected": "соединение прервано", "error": "ошибка подключения", "paused": "доступ приостановлен"}.get(state, "статус неизвестен") }}</p>
+        {% if account.flood_wait_seconds|default(0) %}<p class="warning">Пауза Telegram: {{ account.flood_wait_seconds }} сек. (на момент открытия страницы)</p>{% endif %}
+        <details>
+            <summary>Настроить аккаунт</summary>
+            <form method="post" class="fields">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                <input type="hidden" name="account" value="{{ account.id }}">
+                <label>Метка <input name="label" value="{{ account.label }}" maxlength="64"></label>
+                <button name="operation" value="rename">Сохранить метку</button>
+                {% if not account.is_default %}<button name="operation" value="default">Сделать основным</button>{% endif %}
+                <button name="operation" value="{{ 'by-rule' if account.read_only else 'read-only' }}">{{ "Применять правила записи" if account.read_only else "Только чтение" }}</button>
+                <button name="operation" value="{{ 'confirmation-by-rule' if account.requires_confirmation else 'require-confirmation' }}">{{ "Подтверждать по правилам" if account.requires_confirmation else "Всегда подтверждать отправку" }}</button>
+                <button name="operation" value="{{ 'enable' if account.status == 'paused' else 'pause' }}">{{ "Возобновить доступ" if account.status == 'paused' else "Приостановить доступ" }}</button>
+            </form>
+        </details>
+        {% else %}
+        <p class="empty-label">{% if can_enroll %}<a href="/dashboard/accounts/enroll">Подключить аккаунт</a>{% else %}Нет подключённого аккаунта{% endif %}</p>
+        {% endif %}
+    </article>
+    {% endfor %}
+</div>
+{% endblock %}

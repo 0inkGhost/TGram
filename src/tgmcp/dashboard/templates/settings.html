@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <p class="section-index" aria-hidden="true">§ {{ section }}</p>
+    <h1>{{ title }}</h1>
+    <p>Параметры локального сервера и подтверждений.</p>
+</header>
+{% if error %}<p class="notice warning" role="alert">{{ error }}</p>{% endif %}
+<section class="sheet">
+    <h2>Сервер и подтверждения</h2>
+    <form method="post" class="fields">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label>Ожидание ответа (секунды) <input type="number" name="timeout" value="{{ timeout }}" min="15" max="180" required></label>
+        <label>Порт следующего запуска <input type="number" name="port" value="{{ startup_port }}" min="1024" max="65535" required></label>
+        <button class="primary" name="operation" value="update">Сохранить</button>
+    </form>
+</section>
+<section class="sheet">
+    <h2>Общий лимит отправки</h2>
+    <p>За последние 24 часа зарезервировано попыток записи: {{ daily_report.used }} из {{ daily_report.limit }}.
+       Учитываются все аккаунты и клиенты, включая подтверждения и реакции.</p>
+    <p>Результаты за 24 часа (снимок при открытии страницы):
+       успешно — {{ daily_report.confirmed }},
+       отказов и ошибок — {{ daily_report.unsuccessful }},
+       результат не подтверждён — {{ daily_report.unconfirmed }}.
+       Отказы до резервирования тоже учитываются в результатах.
+       <a href="/dashboard/activity?action=send">Журнал отправки</a>.</p>
+    <form method="post" class="fields">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label>Лимит попыток за 24 часа (0 — остановить запись)
+            <input type="number" name="daily_limit" value="{{ daily_report.limit }}" min="0" max="300" step="1" required>
+        </label>
+        <button class="primary" name="operation" value="daily-write-limit">Сохранить лимит</button>
+    </form>
+    <p>Не расширяет разрешения чатов, не отменяет подтверждения и часовые ограничения.</p>
+</section>
+{% if work_drafts is not none %}
+<section class="sheet">
+    <h2>Рабочие черновики</h2>
+    <p>Черновики для разрешённых чатов. Проверь адресата и текст перед отправкой. Действующие правила подтверждения сохраняются. Черновики хранятся в памяти до перезапуска.</p>
+    {% for draft in work_drafts %}
+    <article>
+        <h3>{{ draft.account }} · аккаунт {{ draft.account_id }} · чат {{ draft.chat_id }}</h3>
+        <p>{{ {"draft": "На проверке", "sending": "Отправляется", "sent": "Отправлено", "failed": "Отклонено или ошибка", "unconfirmed": "Результат неизвестен — не повторять"}.get(draft.status, "Результат неизвестен") }}</p>
+        {% if draft.contact %}
+        <p>Контакт: {{ draft.contact.label }} · {{ {"active":"Согласие записано","paused":"Пауза","withdrawn":"Согласие отозвано"}[draft.contact.status] }}</p>
+        <p>Последняя успешная отправка: {{ draft.contact.last_confirmed_at or "—" }} (UTC).</p>
+        {% if draft.contact.last_outcome == "unconfirmed" %}<p class="warning">Предыдущая попытка не подтверждена. Не повторяйте отправку без проверки.</p>{% endif %}
+        {% else %}<p class="detail">Нет записи в <a href="/dashboard/contacts">реестре согласий</a>. Проверьте согласие адресата.</p>{% endif %}
+        <p class="draft-text">{{ draft.text }}</p>
+        {% if draft.status != "sending" %}
+        <form method="post" class="fields">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <input type="hidden" name="draft_id" value="{{ draft.draft_id }}">
+            {% if draft.status == "draft" %}
+            <button class="primary" name="operation" value="send-work-draft" {% if draft.contact and draft.contact.status != "active" %}disabled{% endif %}>Отправить этот черновик</button>
+            {% endif %}
+            <button name="operation" value="dismiss-work-draft">Убрать черновик</button>
+        </form>
+        {% endif %}
+    </article>
+    {% else %}
+    <p>Пока нет черновиков. Агент может подготовить их через MCP для разрешённых чатов.</p>
+    {% endfor %}
+</section>
+{% endif %}
+{% if bot is not none %}
+<section class="sheet">
+    <h2>Бот-пульт</h2>
+    {% if bot[1] %}
+    <p>ID владельца · <code>{{ bot[0] }}</code></p>
+    {% if bot[2] and bot_status %}
+    {% set states = {"disabled": "Ожидает запуска", "connecting": "Подключается", "connected": "На связи",
+                     "credentials": "Проверьте токен бота", "conflict": "Бот уже запущен в другом процессе",
+                     "certificate": "Telegram API не прошёл проверку сертификата",
+                     "retrying": "Соединение прервано · повторяем подключение"} %}
+    <p role="status">{{ states.get(bot_status, "Статус неизвестен") }}</p>
+    {% endif %}
+    <form method="post" class="fields">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label class="checkbox"><input type="checkbox" name="enabled" value="1" {% if bot[2] %}checked{% endif %}> Включить бота</label>
+        <label class="checkbox"><input type="checkbox" name="approvals" value="1" {% if bot[3] %}checked{% endif %}> Отправлять запросы подтверждения в личный чат</label>
+        <button name="operation" value="bot">Сохранить</button>
+    </form>
+    <form method="post" class="fields" aria-label="Автоответы в личных чатах">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label class="checkbox">
+            <input type="checkbox" name="enabled" value="1" aria-describedby="business-autoreply-help"
+                   {% if business_autoreply %}checked{% endif %}>
+            Отвечать автоматически от моего имени
+        </label>
+        <p id="business-autoreply-help">Действует в личках, выбранных в «Автоматизации чатов» Telegram.
+            Ответы на текстовые сообщения отправляются без отдельного подтверждения.
+            Для ответа Codex получает только входящий текст и профиль стиля этого диалога.</p>
+        <button name="operation" value="business-autoreply">Сохранить автоответы</button>
+    </form>
+    {% else %}
+    <p>Сохраните токен BotFather и свой ID через <code>tgmcp configure-bot --owner-id ID</code>.</p>
+    {% endif %}
+</section>
+{% endif %}
+{% if autostart is not none %}
+<section class="sheet">
+    <h2>Запуск Windows</h2>
+    <form method="post" class="fields">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label class="checkbox"><input type="checkbox" name="enabled" value="1" {% if autostart %}checked{% endif %}> Запускать в трее при входе</label>
+        <button name="operation" value="autostart">Сохранить</button>
+    </form>
+</section>
+{% endif %}
+<section class="sheet">
+    <h2>Доступ клиентов</h2>
+    <p>{{ "Запросы MCP заблокированы." if stopped else "Запросы MCP обрабатываются согласно правилам доступа." }}</p>
+    {% if stopped %}
+    <form method="post" class="fields">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button name="operation" value="resume">Возобновить доступ</button>
+    </form>
+    {% endif %}
+</section>
+<section class="sheet">
+    <h2>Локальные данные</h2>
+    <dl class="connection">
+        <dt>Сервер</dt><dd><code>{{ address }}</code></dd>
+        <dt>Папка данных</dt><dd><code>{{ data_path }}</code></dd>
+    </dl>
+</section>
+{% endblock %}

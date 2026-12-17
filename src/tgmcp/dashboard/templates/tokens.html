@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Access tokens{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <p class="section-index" aria-hidden="true">§ {{ section }}</p>
+    <h1>{{ title }}</h1>
+    <p>Учётные данные клиентов и их доступ к серверу.</p>
+</header>
+{% if error %}<p class="notice warning" role="alert">{{ error }}</p>{% endif %}
+{% if token %}
+<section class="sheet">
+    <h2>Токен показан один раз</h2>
+    <p><code id="issued-token">{{ token }}</code></p>
+    <button type="button" data-copy="issued-token">Скопировать токен</button>
+    <output aria-live="polite"></output>
+</section>
+{% endif %}
+<section class="sheet">
+    <h2>Новый клиент</h2>
+    <form method="post" class="fields">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label>Имя клиента <input name="name" required maxlength="64"></label>
+        <button type="submit" class="primary">Создать токен</button>
+    </form>
+</section>
+<div class="table-box">
+    <table>
+        <thead><tr><th>Клиент</th><th>Токен</th><th>Последний вызов (UTC)</th><th>Статус</th><th>Действия</th></tr></thead>
+        <tbody>
+        {% for client in clients %}
+        <tr>
+            <th scope="row">{{ client.name }}</th><td><code>····{{ client.token_hint }}</code></td>
+            <td>{{ client.last_used_at or "—" }}</td>
+            <td>{{ "Заблокирован" if client.blocked else "Активен" }}</td>
+            <td>
+                <form method="post" class="compact">
+                    <input type="hidden" name="csrf" value="{{ csrf }}">
+                    <input type="hidden" name="client" value="{{ client.id }}">
+                    <button name="operation" value="rotate" {% if client.blocked %}disabled{% endif %}>Перевыпустить</button>
+                    <button name="operation" value="revoke" {% if client.token_hint == '----' %}disabled{% endif %}>Отозвать</button>
+                </form>
+            </td>
+        </tr>
+        {% else %}<tr><td colspan="5">Клиенты пока не добавлены.</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div>
+<script src="/dashboard/assets/copy.js" defer></script>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Connect{% endblock %}
+{% block scripts %}
+<meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false,"selfRequestsOnly":true,"historyEnabled":false,"defaultSwapStyle":"outerHTML"}'>
+<script src="/dashboard/assets/htmx-2.0.11.js" defer></script>
+<script src="/dashboard/assets/copy.js" defer></script>
+<script src="/dashboard/assets/connect.js" defer></script>
+{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <p class="section-index" aria-hidden="true">§ {{ section }}</p>
+    <h1>{{ title }}</h1>
+    <p>Подключите своего ИИ-агента к локальному серверу. Новый клиент получает только чтение.</p>
+</header>
+<section class="sheet">
+    <h2>Streamable HTTP</h2>
+    <dl class="connection">
+        <dt>URL сервера</dt><dd><code>{{ endpoint }}</code></dd>
+        <dt>Заголовок</dt><dd><code>Authorization: Bearer &lt;токен клиента&gt;</code></dd>
+    </dl>
+    <p>Агент и MCP должны работать на одном компьютере. Для каждого агента — отдельный токен.</p>
+</section>
+{% include "connect_config.html" %}
+<section class="sheet">
+    <h2>4. Проверить соединение</h2>
+    <form id="mcp-check" class="fields">
+        <label>Токен клиента <input type="password" required minlength="43" maxlength="43" autocomplete="off" spellcheck="false"></label>
+        <button type="submit">Проверить</button>
+        <output id="connect-status" aria-live="polite"></output>
+    </form>
+    <p>Проверка подтверждает авторизацию и доступность списка инструментов, но не права на отправку. Права задаются отдельно в <a href="/dashboard/rules">Rules</a>.</p>
+</section>
+{% endblock %}

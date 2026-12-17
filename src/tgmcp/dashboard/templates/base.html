@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{% endblock %} · tgmcp</title>
+    <link rel="stylesheet" href="/dashboard/assets/panel.css">
+    {% block scripts %}{% endblock %}
+</head>
+<body hx-history="false">
+    <a class="skip-link" href="#content">Перейти к содержимому</a>
+    <aside class="sidebar">
+        <a class="brand" href="/dashboard"><span aria-hidden="true">T</span> tgmcp</a>
+        <nav aria-label="Разделы панели">
+            {% for key, label in pages.items() %}
+            <a href="/dashboard/{{ key }}"{% if page == key %} aria-current="page"{% endif %}>
+                <span class="nav-index" aria-hidden="true">{{ "%02d"|format(loop.index) }}</span>{{ label }}
+            </a>
+            {% endfor %}
+        </nav>
+        <footer>
+            <p class="server-state">
+                <span class="marker {{ 'stopped' if stopped else '' }}" aria-hidden="true"></span>
+                {{ "Доступ остановлен" if stopped else "Служба работает" }}
+            </p>
+            <code>{{ address }}</code>
+            <form action="/dashboard/stop" method="post">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                <button class="stop" type="submit" {% if stopped %}disabled{% endif %}>STOP ALL</button>
+            </form>
+        </footer>
+    </aside>
+    <main id="content" tabindex="-1">
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>
